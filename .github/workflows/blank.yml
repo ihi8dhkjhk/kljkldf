@@ -1,0 +1,41 @@
+name: Free Windows RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Download & Install Google Remote Desktop
+        shell: powershell
+        run: |
+          $url = "https://dl.google.com/edgedl/chrome-remote-desktop/chromeremotedesktophost.msi"
+          curl.exe -L -o chromeremotedesktophost.msi $url
+          Start-Process msiexec.exe -ArgumentList '/i chromeremotedesktophost.msi /quiet' -NoNewWindow -Wait
+
+      - name: Authenticate CRD
+        shell: powershell
+        env:
+          RAW_CODE: ${{ secrets.CRD_CODE }}
+          RAW_PIN: ${{ secrets.CRD_PIN }}
+        run: |
+          $code = $env:RAW_CODE
+          $pin = $env:RAW_PIN
+
+          # Appending PIN directly to PowerShell string safely
+          $finalCmd = "$code --pin=$pin"
+          
+          Write-Output "Executing Google RDP Command..."
+          Invoke-Expression $finalCmd
+
+      - name: Keep Alive (6 Hours Loop)
+        shell: powershell
+        run: |
+          Write-Output "RDP Setup Complete! Go to remotedesktop.google.com/access"
+          $i = 0
+          while ($i -lt 360) {
+              Start-Sleep -Seconds 60
+              $i++
+              Write-Output "Active Time: $i / 360 minutes"
+          }
